@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Dynamic Title representing the IMBISS brand -->
+  <title>IMBISS | Every bite, a different vibe</title>
+  
+  <!-- Google Fonts Connection -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Beautiful Clean Font 'Inter' for modern UI & 'Playfair Display' for premium bold headings -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;0,900;1,600&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS Playground -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <script>
+    // =========================================================================
+    // AAP KE LIYE AASANI: Yahan se aap colors aur basic configurations change kar sakte hain
+    // =========================================================================
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['"Playfair Display"', 'serif'],
+          },
+          colors: {
+            brand: {
+              // IMBISS Teal Theme Color (#0D5C60 is beautiful dark teal)
+              teal: '#0D5C60',
+              tealDark: '#093E41',
+              tealLight: '#178E94',
+              // IMBISS Orange Accent Color (#F15A24 is energetic orange)
+              orange: '#F15A24',
+              orangeHover: '#D04616',
+              // Layout backgrounds
+              bg: '#FAF9F6',
+              text: '#1C2E30',
+              border: '#E2ECEC',
+            }
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.3s ease-out forwards',
+            'slide-up': 'slideUp 0.4s ease-out forwards',
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0' },
+              '100%': { opacity: '1' },
+            },
+            slideUp: {
+              '0%': { transform: 'translateY(20px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  
+  <style>
+    /* Custom Utilities for smooth operations */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      background-color: #FAF9F6;
+      color: #1C2E30;
+      -webkit-font-smoothing: antialiased;
+    }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+
+  <!-- Lucide Icons Library (Lightweight & high quality icons) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="selection:bg-brand-orange selection:text-white min-h-screen relative">
+
+  <!-- Main Application Wrapper -->
+  <div id="app">
+    <!-- Overlay Modals for Selection and Checkout Process -->
+    <div id="gateway-modal-container"></div>
+    <div id="customizer-modal-container"></div>
+    <div id="cart-drawer-container"></div>
+    
+    <!-- Dynamic Toast Notification Alert System -->
+    <div id="toast-container" class="fixed top-6 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Main Navigation Header Bar -->
+    <div id="header-container"></div>
+
+    <!-- Active view container (Changes dynamically between Home, FAQ, Contact, Privacy) -->
+    <div id="main-view-container"></div>
+
+    <!-- Floating Basket bar optimized for Mobile devices -->
+    <div id="mobile-cart-container"></div>
+
+    <!-- Bottom Footer Section -->
+    <footer class="bg-white border-t border-brand-border py-16 mt-auto hidden" id="main-footer"></footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA CONFIGURATION (Aap yahan asani se prices, names aur images badal sakte hain)
+    // =========================================================================
+
+    // Delivery location options in Lahore (Since IMBISS is in Lahore)
+    const LAHORE_AREAS = [
+      "Opposite Jinnah Hospital (Immediate)", "Johar Town Phase 1", "Johar Town Phase 2", "Faisal Town", 
+      "Gulberg III", "Gulberg II", "Model Town", "DHA Phase 1", "DHA Phase 3", "DHA Phase 5", "DHA Phase 6",
+      "Garden Town", "Wapda Town", "Valencia Society", "Cavalry Ground", "Cantt Area", "Samanabad"
+    ];
+
+    // Branch Pickup locations for IMBISS
+    const IMBISS_BRANCHES = [
+      { 
+        id: 'jinnah-hospital', 
+        name: 'IMBISS Lahore (Main Branch)', 
+        address: 'Opposite Jinnah Hospital, Lahore, Pakistan', 
+        phone: '03230200888' // Real phone from video!
+      },
+      { 
+        id: 'gulberg-hub', 
+        name: 'IMBISS Gulberg (Cloud Kitchen)', 
+        address: 'Main Boulevard Gulberg, Near Liberty Roundabout, Lahore', 
+        phone: '03230200889' 
+      }
+    ];
+
+    // All category lists as shown in the video menu
+    const MENU_CATEGORIES = [
+      { id: 'chicken-burgers', name: 'CHICKEN BURGERS', bannerText: 'CHICKEN BURGERS', desc: 'Crispy, saucy, and absolutely dripping' },
+      { id: 'beef-burgers', name: 'BEEF BURGERS', bannerText: 'BEEF BURGERS', desc: 'Double patty action, pure beef satisfaction' },
+      { id: 'wraps', name: 'WRAPS', bannerText: 'WRAPS', desc: 'Toasty wraps packed with premium flavors' },
+      { id: 'wings', name: 'WINGS', bannerText: 'WINGS', desc: 'Glazed & tossed in our secret spicy recipes' },
+      { id: 'pasta-fries', name: 'PASTA & FRIES', bannerText: 'PASTA & FRIES', desc: 'Alfredo masterpieces and premium loaded fries' },
+      { id: 'sauces-drinks', name: 'SAUCES & DRINKS', bannerText: 'SAUCES & DRINKS', desc: 'Extra dips and premium ice-cold beverages' }
+    ];
+
+    // Real menu items with original prices & details extracted directly from IMBISS menu video
+    const FOOD_ITEMS = [
+      // Chicken Burgers
+      { 
+        id: 'cb1', 
+        category: 'chicken-burgers', 
+        name: 'Tangy Attack', 
+        description: 'Crispy chicken dipped in signature tangy sauce, premium cheese slice, garlic mayo & chipotle sauce.', 
+        price: 640, 
+        image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'cb2', 
+        category: 'chicken-burgers', 
+        name: 'Blazin\' South', 
+        description: 'Crispy chicken dipped in blazin\' hot sauce, fresh lettuce, sliced jalapenos, garlic mayo & cheese slice.', 
+        price: 590, 
+        image: 'https://images.unsplash.com/photo-1625813506062-0aeb1d7a094b?auto=format&fit=crop&w=500&q=80', 
+        popular: false, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'cb3', 
+        category: 'chicken-burgers', 
+        name: 'Fillet Fusion', 
+        description: 'Gold-fried crispy breast fillet topped with special house sauce, shredded lettuce & dynamic chipotle sauce.', 
+        price: 610, 
+        image: 'Fillet Fusion.jfif', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'cb4', 
+        category: 'chicken-burgers', 
+        name: 'Chipotle Stack', 
+        description: 'Wild breaded juicy chicken fillet, melted cheddar, dynamic garlic mayo & signature chipotle sauce.', 
+        price: 640, 
+        image: 'https://images.unsplash.com/photo-1550547660-d9450f859349?auto=format&fit=crop&w=500&q=80', 
+        popular: false, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+
+      // Beef Burgers
+      { 
+        id: 'bb1', 
+        category: 'beef-burgers', 
+        name: 'Classic Beef', 
+        description: 'Single juicy grilled smash beef patty, melted cheddar cheese, house garlic mayo & classic signature sauce.', 
+        price: 660, 
+        image: 'https://images.unsplash.com/photo-1586190848861-99aa4a171e90?auto=format&fit=crop&w=500&q=80', 
+        popular: false, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'bb2', 
+        category: 'beef-burgers', 
+        name: 'Big Jack', 
+        description: 'Premium flame-grilled beef patty, crispy iceberg lettuce, tangy gherkins, creamy garlic mayo & secret Big Jack sauce.', 
+        price: 670, 
+        image: 'Big Jack.jfif', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'bb3', 
+        category: 'beef-burgers', 
+        name: ' beef chees burger ', 
+        description: 'Juicy beef patty stacked with grilled buttered mushrooms, caramelized onions, pickles, mozzarella & dynamic cheese sauce.', 
+        price: 700, 
+        image: 'beefchees.jfif', 
+        popular: false, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'bb4', 
+        category: 'beef-burgers', 
+        name: 'Jala Beef', 
+        description: 'Spicy grilled beef patty, shredded iceberg lettuce, green hot jalapenos & fiery jalapeno house sauce.', 
+        price: 640, 
+        image: 'https://images.unsplash.com/photo-1594212699903-ec8a3eca50f5?auto=format&fit=crop&w=500&q=80', 
+        popular: false, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'bb5', 
+        category: 'beef-burgers', 
+        name: 'Oklahoma Beef', 
+        description: 'Lahore\'s favorite dual smashed beef patties pressed with thinly sliced onions, melted cheddar cheese, and house sauce.', 
+        price: 730, 
+        image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+
+      // Wraps
+      { 
+        id: 'wr1', 
+        category: 'wraps', 
+        name: 'Chipotle Volte', 
+        description: 'Crispy tender chicken breast strips, golden fries, lettuce, garlic mayo, chipotle sauce - rolled in warm tortilla.', 
+        price: 640, 
+        image: 'chipotle volte.jfif', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+      { 
+        id: 'wr2', 
+        category: 'wraps', 
+        name: 'Jackin\' Jala Wrap', 
+        description: 'Tender crispy chicken, golden fries, crunchy lettuce, green jalapenos, signature garlic mayo & Big Jack sauce.', 
+        price: 620, 
+        image: 'Big Jack.jfif', 
+        popular: false, 
+        hasAddonCheese: true, 
+        hasMakeMeal: true 
+      },
+
+      // Wings
+      { 
+        id: 'wg1', 
+        category: 'wings', 
+        name: 'Thai Sweet Chilli Wings', 
+        description: '6 pieces of golden-fried chicken wings glazed with authentic sweet Thai chilli sauce & sesame garnish.', 
+        price: 500, 
+        image: 'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?auto=format&fit=crop&w=500&q=80', 
+        popular: true, 
+        hasAddonCheese: false, 
+        hasMakeMeal: false 
+      },
+      { 
+        id: 'wg2', 
+        category: 'wings', 
+        name: 'BBQ Wings', 
+        description: '6 pieces of smoky oven-baked wings tossed thoroughly in traditional hickory barbeque glaze.', 
+        price: 540, 
+        image: 'bbq wings.jfif', 
+        popular: false, 
+        hasAddonCheese: false, 
+        hasMakeMeal: false 
+      },
+      { 
+        id: 'wg3', 
+        category: 'wings', 
+        name: 'Dynamite Wings', 
+        description: '6 pieces of extra-crispy wings smothered completely in our famous sweet & spicy signature Dynamite glaze.', 
+        price: 580, 
+        image: 'dynamic wings.jfif', 
+        popular: true, 
+        hasAddonCheese: false, 
+        hasMakeMeal: false 
+      },
+      { 
+        id: 'wg4', 
+        category: 'wings', 
+        name: 'Buffalo Wings', 
+        description: '6 pieces of classical American style wings tossed in sharp, zesty cayenne pepper buffalo sauce.', 
+        price: 510, 
+        image: 'buffalo wings.jfif', 
+        popular: false, 
+        hasAddonCheese: false, 
+        hasMakeMeal: false 
+      },
+
+      // Pasta & Fries
+      { 
+        id: 'pf1', 
+        category: 'pasta-fries', 
+        name: 'Alfredo Pasta', 
+        description: 'Penne pasta tossed in heavy rich cream Alfredo sauce, loaded with seasoned grilled chicken and mushrooms.', 
+        price: 810, 
+        image: 'https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=500&q=80', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: false 
+      },
+      { 
+        id: 'pf2', 
+        category: 'pasta-fries', 
+        name: 'Mac N\' Loaded', 
+        description: 'Ultra cheesy classic macaroni pasta topped with hot crispy fried chicken tenders & our special house sauce.', 
+        price: 880, 
+        image: 'https://images.unsplash.com/photo-1543339494-b4cd4f7ba686?auto=format&fit=crop&w=500&q=80', 
+        popular: true, 
+        hasAddonCheese: true, 
+        hasMakeMeal: false 
+      },
+      { 
+        id: 'pf3', 
+        category: 'pasta-fries', 
+        name: 'Curly Fries', 
+        description: 'Spiraled, crispy gold-fried curly potatoes seasoned lightly with special secret cajun spice blend.', 
+        price: 380, 
+        image: 'curly fries.jfif', 
+        popular: false, 
+        hasAddonCheese: false, 
+        hasMakeMeal: false 
+      },
+      { 
+        id: 'pf4', 
+        category: 'pasta-fries', 
+        name: 'Regular Fries', 
+        description: 'Classically cut straight golden-fried potatoes, lightly salted to absolute perfection.', 
+        price: 290, 
+        image: 'https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=500&q=80', 
+        popular: false, 
+        hasAddonCheese: false, 
+        hasMakeMeal: false 
+      },
+
+      // Sauces & Drinks
+      { id: 'sd1', category: 'sauces-drinks', name: 'Chipotle Sauce Dip', description: 'Our signature tangy and rich chipotle dipping sauce.', price: 150, image: 'Chipotle Sauce Dip.jfif', popular: false },
+      { id: 'sd2', category: 'sauces-drinks', name: 'Garlic Mayo Dip', description: 'Creamy, rich garlic infused premium mayonnaise dip.', price: 130, image: 'Garlic Mayo Dip.jfif', popular: false },
+      { id: 'sd3', category: 'sauces-drinks', name: 'Big Jack Secret Sauce', description: 'The legendary secret burger sauce of Big Jack burgers.', price: 180, image: 'Big Jack Secret Sauce.jfif', popular: false },
+      { id: 'sd4', category: 'sauces-drinks', name: 'Pepsi Can 345ml', description: 'Chilled carbonated soft drink to complement your meal.', price: 120, image: 'pepsi.jfif', popular: false },
+      { id: 'sd5', category: 'sauces-drinks', name: 'Water Bottle 500ml', description: 'Pure mineral hydration to quench your thirst.', price: 100, image: 'Water Bottle 500ml.jfif', popular: false },
+      { id: 'sd6', category: 'sauces-drinks', name: 'Lime Mint Cooler', description: 'Refreshing lime mint drink with ice-cold fizz to complete your meal.', price: 160, image: 'lemon.jfif', popular: false }
+    ];
+
+    // High quality banners showcasing the absolute vibrant vibes of IMBISS
+    const PROMO_SLIDES = [
+      { 
+        id: 's1', 
+        title: '  EVERY BITE, A DIFFERENT VIBE! ', 
+        subtitle: 'Lahore\'s ultimate hotspot for crispy chicken and heavy double patties.', 
+        bgImage: 'A.jfif' 
+      },
+      { 
+        id: 's2', 
+        title: ' 🔥 KOREAN BURGER COMING SOON!', 
+        subtitle: 'Our upcoming masterpiece is about to break the internet. Stay tuned!', 
+        bgImage: 'D.jfif' 
+      },
+      { 
+        id: 's3', 
+        title: 'CHIPOTLE VOLTE WRAPS', 
+        subtitle: 'cheesy pizza  .', 
+        bgImage: 'b.jfif' 
+      }
+    ];
+
+    // Frequently Asked Questions configured specifically for a food brand
+    const FAQS = [
+      { category: "Ordering", q: "How do I place an order for delivery?", a: "Just select 'Delivery' when you enter the site, pick your nearest Lahore area, customize your burgers/meals, and checkout instantly with Cash on Delivery (COD)!" },
+      { category: "Ordering", q: "Can I pick up my order from the outlet directly?", a: "Yes, select 'Pick-up' in our gateway modal and collect your hot meal directly from our Jinnah Hospital branch or Gulberg Cloud kitchen." },
+      { category: "Delivery", q: "What are your operational hours?", a: "We are active daily from 01:00 PM (noon) to 02:00 AM (midnight) to satisfy all your day-to-day and late-night cravings." },
+      { category: "Food quality", q: "Is the food prepared fresh?", a: "Absolutely! Every item is prepared live upon order confirmation, ensuring you always get the perfect crispy, saucy, hot experience." }
+    ];
+
+    // =========================================================================
+    // 2. STATE MANAGER (Yeh website ka mind hai, jo user actions ka data save rakhta hai)
+    // =========================================================================
+    const state = {
+      gatewayOpen: true, // App starts with Order Type modal
+      orderType: 'delivery', // 'pickup' | 'delivery'
+      selectedBranch: IMBISS_BRANCHES[0],
+      selectedArea: LAHORE_AREAS[0],
+      currentView: 'home', // 'home' | 'privacy' | 'faqs' | 'contact'
+      searchQuery: '',
+      activeCategory: 'chicken-burgers',
+      currentSlide: 0,
+      slideInterval: null,
+      searchPlaceholderIndex: 0,
+      searchPlaceholders: ['Tangy Attack', 'Oklahoma', 'Chipotle Volte', 'Dynamite Wings', 'Loaded Pasta'],
+      
+      // Burger Customization States
+      customizingItem: null,
+      addonCheese: false, // Extra Cheese slice (+ Rs.100)
+      makeMeal: false, // Convert to meal (+ Rs.350)
+      customQty: 1,
+      customInstructions: '',
+      
+      cart: [],
+      isCartOpen: false,
+      activeFaq: null
+    };
+
+    // =========================================================================
+    // 3. UTILITY FUNCTIONS (Choti helper cheezein)
+    // =========================================================================
+    const formatCurrency = (amount) => `Rs. ${amount}`;
+    const getCartTotalQty = () => state.cart.reduce((sum, item) => sum + item.quantity, 0);
+    const getCartSubtotal = () => state.cart.reduce((sum, item) => sum + (item.unitPrice * item.quantity), 0);
+    
+    // Calculates dynamic customized item pricing based on active checkmarks
+    const getCustomizingTotalPrice = () => {
+      if (!state.customizingItem) return 0;
+      let price = state.customizingItem.price;
+      if (state.addonCheese) price += 100;
+      if (state.makeMeal) price += 350;
+      return price * state.customQty;
+    };
+
+    // Gorgeous custom notification toast system
+    const showToast = (message, type = 'success') => {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `px-6 py-3.5 rounded-2xl shadow-2xl text-white text-xs font-bold uppercase tracking-wider animate-fade-in flex items-center gap-2 border border-white/10 ${type === 'success' ? 'bg-brand-teal' : 'bg-brand-orange'}`;
+      toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i> <span>${message}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-10px)';
+        toast.style.transition = 'all 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    };
+
+    // =========================================================================
+    // 4. RENDERING VIEWS & MODALS (HTML generate karne wale functions)
+    // =========================================================================
+    
+    // Modals container: Choice of Delivery Area or Pickup Location
+    const renderGateway = () => {
+      const container = document.getElementById('gateway-modal-container');
+      if (!state.gatewayOpen) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-tealDark/70 backdrop-blur-md animate-fade-in">
+          <div class="w-full max-w-lg bg-brand-bg rounded-3xl shadow-2xl overflow-hidden border border-brand-border">
+            
+            <!-- Branding Header -->
+            <div class="bg-brand-teal p-8 text-center text-white relative flex flex-col items-center">
+              <div class="w-24 h-24 rounded-full bg-white flex items-center justify-center shadow-lg mb-3 p-2">
+                <img src="imbiss.pk.jpg" alt="IMBISS Logo" class="w-full h-full rounded-full object-cover" />
+              </div>
+              <h2 class="text-2xl font-serif font-bold tracking-tight">How would you like your vibe?</h2>
+              <p class="text-xs text-brand-border/80 mt-1">Select Delivery or self Pickup in Lahore</p>
+            </div>
+
+            <div class="p-6 space-y-6">
+              <!-- Selection Switcher -->
+              <div class="grid grid-cols-2 p-1.5 bg-brand-border/40 rounded-2xl border border-brand-border">
+                <button onclick="window.setOrderType('delivery')" class="py-3.5 rounded-xl font-bold text-xs tracking-wider uppercase transition-all duration-300 ${state.orderType === 'delivery' ? 'bg-brand-teal text-white shadow-md' : 'text-stone-500 hover:text-stone-800'}">
+                  Delivery 🛵
+                </button>
+                <button onclick="window.setOrderType('pickup')" class="py-3.5 rounded-xl font-bold text-xs tracking-wider uppercase transition-all duration-300 ${state.orderType === 'pickup' ? 'bg-brand-teal text-white shadow-md' : 'text-stone-500 hover:text-stone-800'}">
+                  Pick-up 🚶
+                </button>
+              </div>
+
+              <!-- Conditional Layouts -->
+              ${state.orderType === 'delivery' ? `
+                <div class="space-y-4 animate-fade-in">
+                  <div>
+                    <label class="text-[10px] font-black text-stone-500 uppercase tracking-widest block mb-1.5">Select your Delivery Area</label>
+                    <div class="relative">
+                      <select onchange="window.setSelectedArea(this.value)" class="w-full bg-white border border-brand-border p-4 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-teal appearance-none cursor-pointer">
+                        ${LAHORE_AREAS.map(area => `<option value="${area}" ${state.selectedArea === area ? 'selected' : ''}>${area}</option>`).join('')}
+                      </select>
+                      <i data-lucide="map-pin" class="absolute right-4 top-[18px] w-4 h-4 text-brand-teal pointer-events-none"></i>
+                    </div>
+                  </div>
+                  <div class="p-3 bg-brand-orange/10 rounded-xl border border-brand-orange/20 text-center">
+                    <span class="text-[10px] font-black text-brand-orange uppercase tracking-wide">🛵 Super-Fast Free Delivery around Jinnah Hospital area!</span>
+                  </div>
+                </div>
+              ` : `
+                <div class="space-y-4 animate-fade-in">
+                  <div>
+                    <label class="text-[10px] font-black text-stone-500 uppercase tracking-widest block mb-1.5">Choose Outlet Branch</label>
+                    <div class="relative">
+                      <select onchange="window.setSelectedBranch(this.value)" class="w-full bg-white border border-brand-border p-4 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-brand-teal appearance-none cursor-pointer">
+                        ${IMBISS_BRANCHES.map(b => `<option value="${b.id}" ${state.selectedBranch.id === b.id ? 'selected' : ''}>${b.name}</option>`).join('')}
+                      </select>
+                      <i data-lucide="chevron-down" class="absolute right-4 top-[18px] w-4 h-4 text-brand-teal pointer-events-none"></i>
+                    </div>
+                  </div>
+                  <div class="bg-white p-4 rounded-2xl border border-brand-border space-y-2">
+                    <div class="flex items-center gap-2 text-[10px] font-black text-brand-teal uppercase tracking-wider">
+                      <i data-lucide="map-pin" class="w-4 h-4 text-brand-orange"></i> Branch Location & Helpline
+                    </div>
+                    <p class="text-xs text-stone-600 leading-relaxed font-semibold">${state.selectedBranch.address}</p>
+                    <p class="text-xs text-stone-800 font-extrabold flex items-center gap-1 mt-1">
+                      <i data-lucide="phone-call" class="w-3.5 h-3.5 text-brand-orange"></i> Call: ${state.selectedBranch.phone}
+                    </p>
+                    <a href="https://maps.google.com/?q=${encodeURIComponent(state.selectedBranch.address)}" target="_blank" class="text-[11px] font-bold text-brand-orange underline hover:text-stone-800 inline-block pt-1">
+                      🗺️ Show Route on Google Maps
+                    </a>
+                  </div>
+                </div>
+              `}
+
+              <!-- Confirmation Action -->
+              <button onclick="window.closeGateway()" class="w-full py-4 bg-brand-orange hover:bg-brand-orangeHover text-white font-extrabold uppercase tracking-widest text-xs rounded-xl transition-all duration-300 shadow-lg">
+                Enter IMBISS Web Portal
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    };
+
+    // Modern Sticky Header
+    const renderHeader = (imbiss) => {
+      const container = document.getElementById('header-container');
+      const cartCount = getCartTotalQty();
+      
+      container.innerHTML = `
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-brand-border/70 shadow-sm">
+          <div class="max-w-7xl mx-auto px-4 md:px-8 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3" >
+              <button onclick="window.navigateTo('home')" class="cursor-pointer w-14 h-14 rounded-3xl overflow-hidden shadow-sm flex items-center justify-center" aria-label="Home">
+                <img src="imbiss.pk.jpg" alt="IMBISS Logo" class="w-full h-full object-cover" />
+              </button>
+              <div class="hidden md:flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-stone-500 font-semibold">
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <button onclick="window.openGateway()" class="hidden md:inline-flex items-center gap-2 rounded-full border border-brand-border/80 bg-brand-bg px-4 py-2 text-[11px] uppercase tracking-[0.24em] font-bold text-brand-teal hover:bg-brand-teal/10 transition">
+                <i data-lucide="map-pin" class="w-4 h-4 text-brand-orange"></i>
+                Location
+              </button>
+              <button onclick="window.toggleCart(true)" class="relative w-11 h-11 bg-brand-bg border border-brand-border rounded-xl flex items-center justify-center text-brand-teal hover:bg-brand-teal/10 transition">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                ${cartCount > 0 ? `<span class="absolute -top-1.5 -right-1.5 bg-brand-orange text-white text-[9px] font-black w-5.5 h-5.5 rounded-full flex items-center justify-center shadow-sm border border-white animate-pulse">${cartCount}</span>` : ''}
+              </button>
+            </div>
+          </div>
+        </header>
+      `;
+      lucide.createIcons();
+    };
+
+    // Dynamic routing views selector
+    const renderMainView = () => {
+      const container = document.getElementById('main-view-container');
+      const footer = document.getElementById('main-footer');
+      
+      if (state.currentView === 'home') {
+        footer.classList.remove('hidden');
+        renderHome(container);
+      } else if (state.currentView === 'privacy') {
+        footer.classList.remove('hidden');
+        renderPrivacy(container);
+      } else if (state.currentView === 'faqs') {
+        footer.classList.remove('hidden');
+        renderFaqs(container);
+      } else if (state.currentView === 'contact') {
+        footer.classList.remove('hidden');
+        renderContact(container);
+      }
+      lucide.createIcons();
+    };
+
+    // Main home view component rendering hero banner and categories
+    const renderHome = (container) => {
+      const filteredItems = FOOD_ITEMS.filter(item => {
+        if (!state.searchQuery) return true;
+        return item.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || 
+               item.description.toLowerCase().includes(state.searchQuery.toLowerCase());
+      });
+
+      let menuHtml = '';
+      
+      // Best Seller / Popular highlight shelf (shown when user is not actively searching)
+      if (!state.searchQuery) {
+        menuHtml += `
+          <div class="px-4 md:px-8 pt-10">
+            <div class="flex items-center gap-2 mb-6">
+              <span class="text-xl">🔥</span>
+              <h3 class="text-lg font-serif font-black text-brand-teal tracking-tight">Most Ordered Vibes</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${FOOD_ITEMS.filter(f => f.popular).slice(0, 3).map(item => createItemCard(item)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // Grouped listings containing all menu items by category
+      menuHtml += `<div class="px-4 md:px-8 pt-12 space-y-16">`;
+      MENU_CATEGORIES.forEach(category => {
+        const categoryItems = filteredItems.filter(item => item.category === category.id);
+        if (categoryItems.length > 0) {
+          menuHtml += `
+            <section id="section-${category.id}" class="scroll-mt-36">
+              <div class="relative h-24 md:h-28 rounded-2xl overflow-hidden mb-8 shadow-inner flex items-center justify-center text-center">
+                <div class="absolute inset-0 bg-brand-teal/10"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(#0D5C60_1.2px,transparent_1.2px)] [background-size:12px_12px] opacity-10"></div>
+                <div class="relative z-10">
+                  <h2 class="font-serif text-2xl md:text-3xl font-black text-brand-teal tracking-wide uppercase">${category.bannerText}</h2>
+                  <div class="w-16 h-1 bg-brand-orange mx-auto mt-1 rounded-full"></div>
+                  <p class="text-[9px] uppercase font-extrabold text-stone-500 tracking-widest mt-1.5">${category.desc}</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                ${categoryItems.map(item => createItemCard(item)).join('')}
+              </div>
+            </section>
+          `;
+        }
+      });
+      menuHtml += `</div>`;
+
+      container.innerHTML = `
+        <main class="max-w-7xl mx-auto pb-24">
+          
+          <!-- Promo Interactive Carousel -->
+          <div class="px-4 md:px-8 pt-6">
+            <div class="relative h-64 md:h-80 rounded-3xl overflow-hidden shadow-lg border border-brand-border" id="hero-slider">
+              ${PROMO_SLIDES.map((slide, index) => `
+                <div class="absolute inset-0 transition-opacity duration-1000 ease-in-out ${index === state.currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'}">
+                  <img src="${slide.bgImage}" alt="${slide.title}" class="w-full h-full object-cover transform scale-100" />
+                  <div class="absolute inset-0 bg-gradient-to-r from-brand-tealDark/95 via-brand-teal/50 to-transparent flex flex-col justify-center px-8 md:px-16 text-white">
+                    <span class="text-[9px] font-black uppercase tracking-[0.4em] text-brand-orange mb-2">EVERY BITE, A DIFFERENT VIBE</span>
+                    <h1 class="font-serif text-3xl md:text-4xl font-black max-w-lg leading-tight tracking-tight">${slide.title}</h1>
+                    <p class="text-xs md:text-sm text-brand-border/90 mt-2 font-medium max-w-sm">${slide.subtitle}</p>
+                  </div>
+                </div>
+              `).join('')}
+              <!-- Bullet Slide Indicator Points -->
+              <div class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex gap-2">
+                ${PROMO_SLIDES.map((_, i) => `
+                  <button onclick="window.setSlide(${i})" class="h-1.5 rounded-full transition-all duration-300 ${i === state.currentSlide ? 'w-6 bg-brand-orange' : 'w-1.5 bg-white/50'}"></button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+         <!-- Sticky horizontal Category filter pill container bar -->
+<div class="sticky top-[0px] z-30 w-full">
+  <div class="w-full px-4 md:px-8 py-2">
+    <div id="category-scroll-bar" class="w-full max-w-7xl mx-auto bg-white/95 ring-1 ring-brand-border shadow-md rounded-2xl overflow-x-auto no-scrollbar scroll-smooth flex items-center md:justify-between gap-2 py-2 px-3">
+      ${MENU_CATEGORIES.map(cat => `
+        <button data-cat="${cat.id}" onclick="window.scrollToCategory('${cat.id}')" class="px-5 py-2.5 text-[9px] md:text-[10px] font-black uppercase tracking-widest rounded-xl whitespace-nowrap transition-all duration-300 flex-shrink-0 md:flex-1 text-center ${state.activeCategory === cat.id ? 'bg-brand-teal text-white shadow-md shadow-brand-teal/20' : 'bg-brand-border/40 text-stone-600 hover:bg-brand-border/80'}">
+          ${cat.name}
+        </button>
+      `).join('')}
+    </div>
+  </div>
+</div>
+
+          <!-- Live dynamic Search system input field -->
+          <div class="px-4 md:px-8 pt-4">
+            <div class="max-w-5xl mx-auto">
+              <div class="relative bg-white border border-brand-border shadow-sm rounded-3xl overflow-hidden">
+                <input id="search-input" type="text" placeholder="Search for ${state.searchQuery || state.searchPlaceholders[state.searchPlaceholderIndex]}..." value="${state.searchQuery}" oninput="window.setSearch(this.value)" class="w-full bg-transparent border-none py-4 pl-14 pr-5 text-sm focus:outline-none focus:ring-0 text-stone-700 font-bold uppercase tracking-wide" />
+                <i data-lucide="search" class="absolute left-5 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-teal"></i>
+                <button id="search-clear-button" type="button" onclick="window.setSearch('')" class="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-brand-orange uppercase hover:underline" style="display: ${state.searchQuery ? 'block' : 'none'}">Clear</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wrapper for catalog display dynamic cards -->
+          <div id="home-menu-content"></div>
+        </main>
+      `;
+      renderHomeResults();
+    };
+
+    // Beautiful grid template rendering single food item options card
+    const createItemCard = (item) => `
+      <div onclick="window.openCustomizer('${item.id}')" class="bg-white rounded-2xl p-4.5 border border-brand-border/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex gap-4 cursor-pointer relative group">
+        <div class="w-24 h-24 rounded-xl overflow-hidden bg-stone-100 flex-shrink-0 relative">
+          <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+          ${item.popular ? `<div class="absolute top-1.5 left-1.5 bg-brand-orange text-white text-[7px] uppercase tracking-wider font-black px-1.5 py-0.5 rounded-lg shadow-sm">Hot Favorite</div>` : ''}
+        </div>
+        <div class="flex-1 flex flex-col justify-between">
+          <div>
+            <h3 class="font-serif font-black text-stone-800 text-[17px] group-hover:text-brand-orange transition-colors">${item.name}</h3>
+            <p class="text-[11px] text-stone-500 line-clamp-2 mt-1 leading-relaxed font-medium">${item.description}</p>
+          </div>
+          <div class="flex items-center justify-between pt-2">
+            <span class="font-black text-brand-teal text-sm">Rs. ${item.price}</span>
+            <span class="w-8 h-8 rounded-xl bg-brand-teal/10 text-brand-teal group-hover:bg-brand-orange group-hover:text-white flex items-center justify-center font-bold text-lg transition-all shadow-sm">+</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Interactive Modal allowing meal conversion or adding cheese
+    const renderCustomizer = () => {
+      const container = document.getElementById('customizer-modal-container');
+      if (!state.customizingItem) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const item = state.customizingItem;
+
+      container.innerHTML = `
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-brand-tealDark/60 backdrop-blur-md animate-fade-in">
+          <div class="absolute inset-0" onclick="window.closeCustomizer()"></div>
+          <div class="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-brand-border relative z-10 flex flex-col md:flex-row max-h-[90vh] md:max-h-[80vh]">
+            
+            <button onclick="window.closeCustomizer()" class="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center transition-all">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <!-- Visual and base description layout -->
+            <div class="w-full md:w-1/2 bg-brand-bg p-6 flex flex-col justify-between border-r border-brand-border/60 relative">
+              <div class="aspect-square md:aspect-auto md:flex-1 rounded-2xl overflow-hidden shadow-inner bg-stone-100 mb-4 max-h-52 md:max-h-none">
+                <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" />
+              </div>
+              <div>
+                <span class="text-[8px] font-black text-brand-orange uppercase tracking-widest block mb-1">IMBISS Fresh Kitchen</span>
+                <h3 class="font-serif text-2xl font-black text-brand-teal">${item.name}</h3>
+                <p class="text-xs text-stone-500 leading-relaxed font-medium mt-1">${item.description}</p>
+                <p class="text-base font-black text-brand-teal mt-3">Base Price: Rs. ${item.price}</p>
+              </div>
+            </div>
+
+            <!-- Customizer options menu (e.g. Extra Cheese & Meal Deal options) -->
+            <div class="w-full md:w-1/2 p-6 overflow-y-auto flex flex-col justify-between space-y-6">
+              <div class="space-y-5">
+                <h4 class="text-xs font-black uppercase tracking-widest text-brand-teal pb-2 border-b border-stone-100">Customize Food Vibe</h4>
+                
+                <!-- Cheese Slice Addon configuration -->
+                ${item.hasAddonCheese ? `
+                  <div class="space-y-2">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-stone-500 block">Want Extra Cheese?</span>
+                    <label onclick="window.toggleAddon('addonCheese')" class="flex items-center justify-between p-3.5 rounded-xl border-2 cursor-pointer transition-all ${state.addonCheese ? 'border-brand-teal bg-brand-teal/5 text-brand-teal font-bold' : 'border-stone-100 text-stone-700'}">
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold">Add 1x Melted Cheese Slice</span>
+                        <span class="text-[10px] bg-brand-orange/10 text-brand-orange font-bold px-1.5 py-0.5 rounded">+ Rs. 100</span>
+                      </div>
+                      <input type="checkbox" ${state.addonCheese ? 'checked' : ''} class="text-brand-teal focus:ring-brand-teal h-4.5 w-4.5 accent-brand-teal rounded" />
+                    </label>
+                  </div>
+                ` : ''}
+
+                <!-- Convert to Meal upgrade configuration -->
+                ${item.hasMakeMeal ? `
+                  <div class="space-y-2 pt-1">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-stone-500 block">Make it a Full Meal?</span>
+                    <label onclick="window.toggleAddon('makeMeal')" class="flex items-center justify-between p-3.5 rounded-xl border-2 cursor-pointer transition-all ${state.makeMeal ? 'border-brand-teal bg-brand-teal/5 text-brand-teal font-bold' : 'border-stone-100 text-stone-700'}">
+                      <div>
+                        <span class="text-xs font-bold block">Upgrade to Combo Meal Deal</span>
+                        <span class="text-[9px] text-stone-400 block mt-0.5 font-medium">Includes Hot Curly Fries + 345ml Chilled Pepsi</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-[10px] bg-brand-orange/10 text-brand-orange font-bold px-1.5 py-0.5 rounded">+ Rs. 350</span>
+                        <input type="checkbox" ${state.makeMeal ? 'checked' : ''} class="text-brand-teal focus:ring-brand-teal h-4.5 w-4.5 accent-brand-teal rounded" />
+                      </div>
+                    </label>
+                  </div>
+                ` : ''}
+
+                <!-- User direct kitchen instructions notes text area -->
+                <div class="space-y-1.5">
+                  <label class="text-[10px] font-black uppercase tracking-wider text-stone-500 block">Chef Cooking Note</label>
+                  <textarea id="custom-instructions" placeholder="E.g. Extra spicy, without lettuce, double sauce please..." oninput="window.setCustomizerOption('customInstructions', this.value)" rows="2" class="w-full bg-stone-50 border border-stone-200 rounded-xl p-3 text-xs text-stone-700 focus:ring-1 focus:ring-brand-teal focus:outline-none font-medium">${state.customInstructions}</textarea>
+                </div>
+              </div>
+
+              <!-- Quantity selector and Add-to-cart confirmation trigger -->
+              <div class="pt-4 border-t border-stone-100 flex items-center justify-between gap-4 mt-auto">
+                <div class="flex items-center gap-3 bg-brand-bg border border-brand-border rounded-xl p-1 shadow-inner">
+                  <button onclick="window.updateCustomQty(-1)" ${state.customQty <= 1 ? 'disabled' : ''} class="w-8.5 h-8.5 rounded-lg bg-white shadow-sm flex items-center justify-center text-stone-500 hover:text-brand-orange disabled:opacity-50">
+                    <i data-lucide="minus" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <span class="text-sm font-black w-6 text-center text-brand-teal">${state.customQty}</span>
+                  <button onclick="window.updateCustomQty(1)" class="w-8.5 h-8.5 rounded-lg bg-white shadow-sm flex items-center justify-center text-stone-500 hover:text-brand-orange">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+
+                <button onclick="window.addCustomizedToCart()" class="flex-1 py-3.5 bg-brand-orange hover:bg-brand-orangeHover text-white font-extrabold text-xs uppercase tracking-widest rounded-xl transition-all flex items-center justify-center gap-2 shadow-md">
+                  Add to Cart • Rs. ${getCustomizingTotalPrice()}
+                </button>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    };
+
+    // Interactive Side drawer showing items in active cart basket
+    const renderCart = () => {
+      const container = document.getElementById('cart-drawer-container');
+      if (!state.isCartOpen) {
+        container.innerHTML = '';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="fixed inset-0 z-50 flex justify-end bg-brand-tealDark/60 backdrop-blur-xs animate-fade-in">
+          <div class="absolute inset-0" onclick="window.toggleCart(false)"></div>
+          <div class="w-full max-w-md h-full bg-brand-bg shadow-2xl z-10 relative flex flex-col justify-between border-l border-brand-border">
+            
+            <div class="p-6 bg-brand-teal text-white flex items-center justify-between shadow-md">
+              <h3 class="font-serif text-lg font-bold tracking-wide flex items-center gap-2">
+                <i data-lucide="shopping-bag" class="w-5 h-5 text-brand-orange"></i> Your Vibe Basket
+              </h3>
+              <button onclick="window.toggleCart(false)" class="p-1 hover:bg-black/20 rounded-full text-brand-border">
+                <i data-lucide="x" class="w-6 h-6"></i>
+              </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-6 divide-y divide-brand-border">
+              ${state.cart.length === 0 ? `
+                <div class="h-full flex flex-col items-center justify-center text-center space-y-4">
+                  <i data-lucide="shopping-bag" class="w-12 h-12 text-brand-orange/30 animate-bounce"></i>
+                  <p class="font-serif italic text-lg text-brand-teal">Your basket is empty.</p>
+                  <p class="text-xs text-stone-400 max-w-xs leading-relaxed font-medium">Add some juicy burgers or loaded fries and start the dynamic diner party!</p>
+                  <button onclick="window.toggleCart(false); window.navigateTo('home')" class="px-6 py-3 bg-brand-teal text-white font-black uppercase tracking-widest text-[9px] rounded-xl shadow">
+                    View Tasty Menu
+                  </button>
+                </div>
+              ` : state.cart.map(item => `
+                <div class="py-4.5 flex gap-4 animate-fade-in">
+                  <img src="${item.image}" alt="${item.name}" class="w-16 h-16 object-cover rounded-xl flex-shrink-0 border border-brand-border shadow-sm" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-start gap-2">
+                      <h4 class="font-serif text-[15px] font-black truncate text-stone-800">${item.name}</h4>
+                      <button onclick="window.handleRemoveFromCart('${item.cartId}')" class="text-stone-400 hover:text-brand-orange p-1 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    </div>
+                    ${item.addonsLabel ? `<p class="text-[9px] text-brand-orange font-extrabold tracking-wider uppercase mt-1 leading-snug">${item.addonsLabel}</p>` : ''}
+                    ${item.instructions ? `<p class="text-[10px] text-stone-400 italic mt-1 font-semibold">📝 "${item.instructions}"</p>` : ''}
+                    <div class="flex items-center justify-between mt-3">
+                      <span class="text-xs font-black text-brand-teal">Rs. ${item.unitPrice * item.quantity}</span>
+                      <div class="flex items-center gap-2 bg-white border border-brand-border rounded-lg p-0.5 shadow-sm">
+                        <button onclick="window.handleUpdateQty('${item.cartId}', -1)" class="w-6.5 h-6.5 rounded bg-stone-50 flex items-center justify-center text-stone-500 hover:text-brand-orange font-bold">-</button>
+                        <span class="text-xs font-black w-4 text-center text-brand-teal">${item.quantity}</span>
+                        <button onclick="window.handleUpdateQty('${item.cartId}', 1)" class="w-6.5 h-6.5 rounded bg-stone-50 flex items-center justify-center text-stone-500 hover:text-brand-orange font-bold">+</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Pricing totals summary & Checkout confirmation -->
+            ${state.cart.length > 0 ? `
+              <div class="p-6 bg-white border-t border-brand-border space-y-4">
+                <div class="space-y-2 text-xs font-bold text-stone-500">
+                  <div class="flex justify-between"><span>Subtotal</span><span class="text-stone-800 font-extrabold">Rs. ${getCartSubtotal()}</span></div>
+                  <div class="flex justify-between"><span>Rider Delivery</span><span class="text-brand-orange font-black">FREE SHIPPING</span></div>
+                  <hr class="border-stone-100" />
+                  <div class="flex justify-between text-sm font-black text-stone-800">
+                    <span>Grand Total</span><span class="text-brand-orange text-base font-black">Rs. ${getCartSubtotal()}</span>
+                  </div>
+                </div>
+                <button onclick="window.checkoutOrder()" class="w-full py-4.5 bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-extrabold uppercase tracking-widest rounded-xl transition-all shadow-lg flex items-center justify-center gap-2">
+                  Complete Order Request (COD) <i data-lucide="arrow-right" class="w-4.5 h-4.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    };
+
+    // Responsive Mobile layout floating action bar
+    const renderMobileCartBar = () => {
+      const container = document.getElementById('mobile-cart-container');
+      if (state.cart.length > 0 && !state.isCartOpen) {
+        container.innerHTML = `
+          <div class="fixed bottom-4 left-4 right-4 z-45 md:hidden animate-slide-up">
+            <button onclick="window.toggleCart(true)" class="w-full bg-brand-orange text-white p-4 rounded-2xl shadow-xl flex items-center justify-between hover:bg-brand-orangeHover transition-all">
+              <div class="flex items-center gap-3">
+                <span class="bg-white/25 text-xs font-black px-2.5 py-1 rounded-lg">${getCartTotalQty()}</span>
+                <div class="text-left">
+                  <span class="block text-[8px] uppercase tracking-wider text-white/80 font-bold">Show Basket</span>
+                  <span class="text-xs font-extrabold tracking-wide">Ready to checkout</span>
+                </div>
+              </div>
+              <span class="text-xs font-black flex items-center gap-1 uppercase tracking-wider bg-white/15 px-3 py-1.5 rounded-xl">
+                Rs. ${getCartSubtotal()} <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </span>
+            </button>
+          </div>
+        `;
+      } else {
+container.innerHTML = '';
+      }
+      lucide.createIcons();
+    };
+
+    // Primary Footer panel layout
+    const renderFooter = () => {
+      document.getElementById('main-footer').innerHTML = `
+        <div class="max-w-7xl mx-auto px-4 md:px-8 grid grid-cols-1 md:grid-cols-3 gap-10">
+          <div class="space-y-4">
+            <div class="flex items-center gap-3">
+             <div class="w-14 h-14 rounded-xl overflow-hidden shadow-sm flex-shrink-0">
+  <img src="imbiss.pk.jpg" alt="IMBISS Logo" class="w-full h-full object-cover" />
+</div>
+              <div>
+                <h4 class="font-serif text-lg font-black text-stone-800 leading-none">Brand</h4>
+                <p class="text-[9px] uppercase tracking-[0.32em] text-stone-500 font-semibold">Fresh menu. Fast delivery.</p>
+              </div>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed font-medium">Designed for easy ordering and clear delivery updates with quick social access.</p>
+          </div>
+
+          <div class="space-y-4">
+            <h4 class="text-[10px] font-black uppercase tracking-wider text-brand-orange">Quick Links</h4>
+            <ul class="grid gap-2 text-xs text-stone-600 font-semibold">
+              <li><button onclick="window.navigateTo('home')" class="text-left hover:text-brand-orange transition">Home</button></li>
+              <li><button onclick="window.navigateTo('faqs')" class="text-left hover:text-brand-orange transition">FAQs & Help</button></li>
+              <li><button onclick="window.navigateTo('privacy')" class="text-left hover:text-brand-orange transition">Privacy Policy</button></li>
+              <li><button onclick="window.navigateTo('contact')" class="text-left hover:text-brand-orange transition">Contact Support</button></li>
+            </ul>
+          </div>
+
+          <div class="space-y-4">
+            <h4 class="text-[10px] font-black uppercase tracking-wider text-brand-orange">Contact</h4>
+            <div class="space-y-2 text-xs text-stone-600 font-semibold leading-relaxed">
+              <div class="flex items-start gap-2"><span>📍</span><span>Opposite Jinnah Hospital, Lahore</span></div>
+              <div class="flex items-start gap-2"><span>📞</span><span> 03232000888</span></div>
+              <div class="flex items-start gap-2"><span>✉️</span><span>imbisspk@gmail.com</span></div>
+              <div class="flex items-start gap-2">
+                <span><a href="#" class="text-brand-orange hover:text-brand-orange/80 transition"><i data-lucide="instagram" class="w-4 h-4"></i></a></span>
+              </div>
+            </div>
+            <p class="text-[10px] text-stone-400 uppercase tracking-[0.28em] font-bold">Open daily 11am - 1am</p>
+          </div>
+        </div>
+        <div class="max-w-7xl mx-auto px-4 md:px-8 pt-10 mt-10 border-t border-brand-border flex flex-col sm:flex-row items-center justify-between gap-3 text-stone-800 text-[10px] font-semibold">
+          <span>© 2026 Powered by ksi.webs</span>
+        </div>
+      `;
+    };
+
+    // =========================================================================
+    // 5. USER EVENT HANDLERS (User ke clicks pe chalne wale functional calls)
+    // =========================================================================
+
+    // Toggles delivery mode or pickup mode
+    window.setOrderType = (type) => {
+      state.orderType = type;
+      renderGateway();
+    };
+
+    // Sets active checkout locations
+    window.setSelectedArea = (area) => {
+      state.selectedArea = area;
+      renderGateway();
+    };
+
+    // Changes pickup physical branch
+    window.setSelectedBranch = (branchId) => {
+      state.selectedBranch = IMBISS_BRANCHES.find(b => b.id === branchId) || IMBISS_BRANCHES[0];
+      renderGateway();
+    };
+
+    // Opens select destination prompt modal
+    window.openGateway = () => {
+      state.gatewayOpen = true;
+      renderGateway();
+    };
+
+    // Closes destination prompt modal
+    window.closeGateway = () => {
+      state.gatewayOpen = false;
+      renderGateway();
+      renderHeader();
+    };
+
+    // Views router system
+    window.navigateTo = (view) => {
+      state.currentView = view;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderHeader();
+      renderMainView();
+    };
+
+    // Updates dynamic input hint search bar phrases
+    const updateSearchPlaceholderDOM = () => {
+      const searchInput = document.getElementById('search-input');
+      if (!searchInput) return;
+      const phrase = state.searchPlaceholders[state.searchPlaceholderIndex];
+      searchInput.placeholder = state.searchQuery ? `Search for ${state.searchQuery}...` : `Search for ${phrase}...`;
+    };
+
+    // Controls slide position on active category filters
+    const scrollCategoryBarToActive = () => {
+      const scrollBar = document.getElementById('category-scroll-bar');
+      if (!scrollBar) return;
+      const activeBtn = scrollBar.querySelector(`button[data-cat="${state.activeCategory}"]`);
+      if (!activeBtn) return;
+
+      const scrollRect = scrollBar.getBoundingClientRect();
+      const btnRect = activeBtn.getBoundingClientRect();
+      const scrollCenter = (scrollRect.left + scrollRect.right) / 2;
+      const btnCenter = (btnRect.left + btnRect.right) / 2;
+      const offset = btnCenter - scrollCenter;
+      scrollBar.scrollBy({ left: offset, behavior: 'smooth' });
+    };
+
+    // Handles key inputs for filtering cards
+    window.setSearch = (query) => {
+      state.searchQuery = query;
+      updateSearchPlaceholderDOM();
+      if (state.currentView === 'home') {
+        renderHomeResults();
+      } else {
+        renderMainView();
+      }
+    };
+
+    // Renders custom filtered catalog items
+    const renderHomeResults = () => {
+      const menuContainer = document.getElementById('home-menu-content');
+      if (!menuContainer) return;
+
+      const filteredItems = FOOD_ITEMS.filter(item => {
+        if (!state.searchQuery) return true;
+        return item.name.toLowerCase().includes(state.searchQuery.toLowerCase()) || 
+               item.description.toLowerCase().includes(state.searchQuery.toLowerCase());
+      });
+
+      let menuHtml = '';
+      if (!state.searchQuery) {
+        menuHtml += `
+          <div class="px-4 md:px-8 pt-10">
+            <div class="flex items-center gap-2 mb-6">
+              <span class="text-xl">🔥</span>
+              <h3 class="text-lg font-serif font-black text-brand-teal tracking-tight">Most Ordered Vibes</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              ${FOOD_ITEMS.filter(f => f.popular).slice(0, 3).map(item => createItemCard(item)).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      menuHtml += `<div class="px-4 md:px-8 pt-12 space-y-16">`;
+      MENU_CATEGORIES.forEach(category => {
+        const categoryItems = filteredItems.filter(item => item.category === category.id);
+        if (categoryItems.length > 0) {
+          menuHtml += `
+            <section id="section-${category.id}" class="scroll-mt-36">
+              <div class="relative h-24 md:h-28 rounded-2xl overflow-hidden mb-8 shadow-inner flex items-center justify-center text-center">
+                <div class="absolute inset-0 bg-brand-teal/10"></div>
+                 <div class="absolute inset-0 bg-[radial-gradient(#0D5C60_1.2px,transparent_1.2px)] [background-size:12px_12px] opacity-10"></div>
+                <div class="relative z-10">
+                  <h2 class="font-serif text-2xl md:text-3xl font-black text-brand-teal tracking-wide uppercase select-none">${category.bannerText}</h2>
+                  <div class="w-16 h-1 bg-brand-orange mx-auto mt-1 rounded-full"></div>
+                  <p class="text-[9px] uppercase font-extrabold text-stone-500 tracking-widest mt-1.5">${category.desc}</p>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                ${categoryItems.map(item => createItemCard(item)).join('')}
+              </div>
+            </section>
+          `;
+        }
+      });
+      menuHtml += `</div>`;
+
+      menuContainer.innerHTML = menuHtml;
+      scrollCategoryBarToActive();
+    };
+
+    // Handles sliders dynamic positions
+    window.setSlide = (index) => {
+      state.currentSlide = index;
+      renderMainView();
+    };
+
+    // Toggles boolean values on addons checkboxes
+    window.toggleAddon = (addonKey) => {
+      state[addonKey] = !state[addonKey];
+      renderCustomizer();
+    };
+
+    // Opens selected item configuration panels
+    window.openCustomizer = (itemId) => {
+      const item = FOOD_ITEMS.find(f => f.id === itemId);
+      state.customizingItem = item;
+      state.addonCheese = false;
+      state.makeMeal = false;
+      state.customQty = 1;
+      state.customInstructions = '';
+      renderCustomizer();
+    };
+
+    // Closes selected item configuration panels
+    window.closeCustomizer = () => {
+      state.customizingItem = null;
+      renderCustomizer();
+    };
+
+    // Sets properties for active customization options
+    window.setCustomizerOption = (key, val) => {
+      state[key] = val;
+    };
+
+    // Handles change of product count
+    window.updateCustomQty = (change) => {
+      const newVal = state.customQty + change;
+      if (newVal > 0) {
+        state.customQty = newVal;
+        renderCustomizer();
+      }
+    };
+
+    // Appends user selected items to cart array
+    window.addCustomizedToCart = () => {
+      const item = state.customizingItem;
+      if (!item) return;
+
+      let addonsTextList = [];
+      let unitCost = item.price;
+      
+      if (state.addonCheese) {
+        addonsTextList.push(`Extra Cheese Slice (+Rs.100)`);
+        unitCost += 100;
+      }
+      if (state.makeMeal) {
+        addonsTextList.push(`Make it a Meal (+Rs.350)`);
+        unitCost += 350;
+      }
+
+      // Generates absolute unique ID representing custom options
+      const uniqueId = `${item.id}-${state.addonCheese ? 'cheese' : 'no'}-${state.makeMeal ? 'meal' : 'no'}-${state.customInstructions.substring(0, 10)}`;
+
+      const existingIndex = state.cart.findIndex(i => i.cartId === uniqueId);
+      if (existingIndex > -1) {
+        state.cart[existingIndex].quantity += state.customQty;
+      } else {
+        state.cart.push({
+          cartId: uniqueId,
+          id: item.id,
+          name: item.name,
+          image: item.image,
+          unitPrice: unitCost,
+          quantity: state.customQty,
+          instructions: state.customInstructions,
+          addonsLabel: addonsTextList.join(' | ')
+        });
+      }
+
+      showToast(`Added ${state.customQty}x ${item.name} to vibe basket!`);
+      state.customizingItem = null;
+      state.isCartOpen = true;
+      renderCustomizer();
+      renderCart();
+      renderHeader();
+      renderMobileCartBar();
+    };
+
+    // Toggles visibility on basket drawer
+    window.toggleCart = (isOpen) => {
+      state.isCartOpen = isOpen;
+      renderCart();
+      renderMobileCartBar();
+    };
+
+    // Removes target items from cart list array
+    window.handleRemoveFromCart = (cartId) => {
+      state.cart = state.cart.filter(item => item.cartId !== cartId);
+      renderCart();
+      renderHeader();
+      renderMobileCartBar();
+    };
+
+    // Handles cart items quantity updates
+    window.handleUpdateQty = (cartId, increment) => {
+      state.cart = state.cart.map(item => {
+        if (item.cartId === cartId) {
+          const nextQty = item.quantity + increment;
+          return nextQty > 0 ? { ...item, quantity: nextQty } : item;
+        }
+        return item;
+      });
+      renderCart();
+      renderHeader();
+      renderMobileCartBar();
+    };
+
+    // Simulates cash on delivery checkout process
+    window.checkoutOrder = () => {
+      showToast('Order Submitted! IMBISS rider will reach out shortly.', 'success');
+      state.cart = [];
+      state.isCartOpen = false;
+      renderCart();
+      renderHeader();
+      renderMobileCartBar();
+    };
+
+    // Triggers smooth scrolling mechanics towards anchor categories
+    window.scrollToCategory = (id) => {
+      if (state.currentView !== 'home') {
+        window.navigateTo('home');
+      }
+      setTimeout(() => {
+        const element = document.getElementById(`section-${id}`);
+        if (element) {
+          const headerOffset = 150;
+          const elementPosition = element.getBoundingClientRect().top;
+          const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
+          window.scrollTo({ top: offsetPosition, behavior: 'smooth' });
+          state.activeCategory = id;
+          renderHeader(); // Highlight the current dynamic pill
+          setTimeout(() => scrollCategoryBarToActive(), 80);
+        }
+      }, 100);
+    };
+
+    // Controls open/close states of FAQ drawers
+    window.toggleFaq = (index) => {
+      state.activeFaq = state.activeFaq === index ? null : index;
+      renderMainView();
+    };
+
+    // Dynamic ScrollSpy tracking target viewing category position
+    const initScrollSpy = () => {
+      window.addEventListener('scroll', () => {
+        if (state.currentView !== 'home') return;
+        const scrollPosition = window.scrollY + 220;
+        let foundCategory = state.activeCategory;
+        
+        for (let i = MENU_CATEGORIES.length - 1; i >= 0; i--) {
+          const cat = MENU_CATEGORIES[i];
+          const element = document.getElementById(`section-${cat.id}`);
+          if (element && element.offsetTop <= scrollPosition) {
+            foundCategory = cat.id;
+            break;
+          }
+        }
+
+        if (foundCategory !== state.activeCategory) {
+          state.activeCategory = foundCategory;
+          const scrollBar = document.getElementById('category-scroll-bar');
+          if (scrollBar) {
+            const buttons = scrollBar.querySelectorAll('button');
+            buttons.forEach((btn, i) => {
+               if (MENU_CATEGORIES[i].id === state.activeCategory) {
+                 btn.className = 'px-5 py-2.5 text-[9px] md:text-[10px] font-black uppercase tracking-widest rounded-xl whitespace-nowrap transition-all duration-300 flex-shrink-0 bg-brand-teal text-white shadow-md shadow-brand-teal/20';
+               } else {
+                 btn.className = 'px-5 py-2.5 text-[9px] md:text-[10px] font-black uppercase tracking-widest rounded-xl whitespace-nowrap transition-all duration-300 flex-shrink-0 bg-brand-border/40 text-stone-600 hover:bg-brand-border/80';
+               }
+            });
+            scrollCategoryBarToActive();
+          }
+        }
+      });
+    };
+
+    // Interval setting loop text strings on search placeholders
+    const initSearchPlaceholderLoop = () => {
+      setInterval(() => {
+        if (state.currentView !== 'home' || state.searchQuery) return;
+        state.searchPlaceholderIndex = (state.searchPlaceholderIndex + 1) % state.searchPlaceholders.length;
+        updateSearchPlaceholderDOM();
+      }, 2500);
+    };
+
+    // Interval auto transitioning promotions slides
+    const initSliderInterval = () => {
+      state.slideInterval = setInterval(() => {
+        if (state.currentView === 'home' && !state.searchQuery) {
+          state.currentSlide = (state.currentSlide + 1) % PROMO_SLIDES.length;
+          renderMainView();
+        }
+      }, 5000);
+    };
+
+    // Render support templates
+    const renderPrivacy = (container) => {
+      container.innerHTML = `
+        <main class="max-w-4xl mx-auto px-4 md:px-8 py-16 animate-fade-in">
+          <div class="bg-white rounded-3xl p-8 shadow-sm border border-brand-border space-y-6 text-stone-800">
+            <h1 class="font-serif text-3xl font-black text-brand-teal">Privacy & Security Policies</h1>
+            <p class="text-sm text-stone-400">Last Updated: July 2026</p>
+            <hr class="border-brand-border" />
+            <p class="text-sm leading-relaxed">At IMBISS, we respect your data. When placing orders for your hot meals, we collect only minimal vital information like your phone contact and area to coordinate with delivery dispatchers. Your info is never sold or used for malicious target campaigns.</p>
+            <button onclick="window.navigateTo('home')" class="mt-6 px-6 py-3 bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">Back to Dipping Diner</button>
+          </div>
+        </main>
+      `;
+    };
+
+    const renderFaqs = (container) => {
+      container.innerHTML = `
+        <main class="max-w-4xl mx-auto px-4 md:px-8 py-16 animate-fade-in">
+          <div class="bg-white rounded-3xl p-8 shadow-sm border border-brand-border space-y-6">
+            <div class="text-center">
+              <span class="text-[9px] uppercase tracking-widest text-brand-orange font-black">HAVE SOME QUESTIONS?</span>
+              <h1 class="font-serif text-3xl font-black text-brand-teal mt-1">Frequently Asked Questions</h1>
+            </div>
+            <div class="divide-y divide-brand-border pt-6" id="faq-list">
+              ${FAQS.map((faq, index) => `
+                <div class="py-4">
+                  <button onclick="window.toggleFaq(${index})" class="w-full flex items-center justify-between text-left focus:outline-none">
+                    <span class="font-serif text-[15px] font-bold text-stone-800">${faq.q}</span>
+                    <span class="text-brand-orange font-bold text-lg">${state.activeFaq === index ? '−' : '+'}</span>
+                  </button>
+                  ${state.activeFaq === index ? `<p class="text-xs text-stone-600 mt-2 leading-relaxed animate-fade-in font-medium">${faq.a}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+            <div class="pt-8 text-center">
+              <button onclick="window.navigateTo('home')" class="px-6 py-3 bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">Back to Menu</button>
+            </div>
+          </div>
+        </main>
+      `;
+    };
+
+    const renderContact = (container) => {
+      container.innerHTML = `
+        <main class="max-w-4xl mx-auto px-4 md:px-8 py-16 animate-fade-in">
+          <div class="bg-white rounded-3xl p-8 shadow-sm border border-brand-border text-center space-y-6">
+            <div class="w-16 h-16 bg-brand-teal/10 rounded-full flex items-center justify-center mx-auto text-brand-teal">
+              <i data-lucide="phone-call" class="w-8 h-8 text-brand-orange"></i>
+            </div>
+            <h1 class="font-serif text-3xl font-black text-brand-teal">Reach Out Anytime</h1>
+            <p class="text-xs text-stone-600 max-w-md mx-auto leading-relaxed font-semibold">Need custom meal deals for birthdays, late-night events or simply want to check your delivery rider status? Contact our helpline directly.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg mx-auto pt-4 text-left">
+              <div class="p-4 bg-brand-bg rounded-xl border border-brand-border">
+                <h3 class="text-[10px] uppercase font-black text-brand-orange tracking-widest">📞 Call Direct Helpline</h3>
+                <p class="text-xs text-stone-800 font-extrabold mt-1">03230200888</p>
+              </div>
+              <div class="p-4 bg-brand-bg rounded-xl border border-brand-border">
+                <h3 class="text-[10px] uppercase font-black text-brand-orange tracking-widest">✉️ Email Support</h3>
+                <p class="text-xs text-stone-800 font-extrabold mt-1">imbisspk@gmail.com</p>
+              </div>
+            </div>
+            <div class="pt-6">
+              <button onclick="window.navigateTo('home')" class="px-6 py-3 bg-brand-orange hover:bg-brand-orangeHover text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-md">Back to Menu</button>
+            </div>
+          </div>
+        </main>
+      `;
+    };
+
+    // App Bootstrap initializations
+    const initApp = () => {
+      renderGateway();
+      renderHeader();
+      renderMainView();
+      renderFooter();
+      initScrollSpy();
+      initSliderInterval();
+      initSearchPlaceholderLoop();
+    };
+
+    // Load trigger on DOM render completion
+    document.addEventListener('DOMContentLoaded', initApp);
+
+  </script>
+</body>
+</html>
